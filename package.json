@@ -7,6 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "env-cmd -e dev node --inspect --watch index.js",
     "prod": "node index.js",
+    "bd": "echo 'success build'",
     "build": "esbuild ./index.js --bundle --platform=node --target=node20 --format=cjs --outfile=build/index.js --packages=external --tree-shaking=true --minify --sourcemap=external --sources-content=false",
     "start:prod": "node build/index.js"
   },
