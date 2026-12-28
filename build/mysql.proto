@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package mysql.v1;
+
+import "google/protobuf/struct.proto";
+
+// MySQLService is served by the Node.js gRPC server (server/)
+// and consumed by the Go gRPC client (mysql_server/).
+service MySQLService {
+  // Connect establishes a bidirectional stream from the mysql_server gRPC client
+  // to the Node.js gRPC server so the server can send HeartBeat and SQLExecutor
+  // requests to the client and receive responses.
+  rpc Connect(stream ClientMessage) returns (stream ServerMessage);
+
+  // HeartBeat verifies that the gRPC service and underlying MySQL connection are alive.
+  rpc HeartBeat(HeartBeatRequest) returns (HeartBeatResponse);
+
+  // SQLExecutor runs a parameterized SQL query with positional values.
+  rpc SQLExecutor(SQLExecutorRequest) returns (SQLExecutorResponse);
+}
+
+message ServerMessage {
+  string request_id = 1;
+  oneof payload {
+    HeartBeatRequest heart_beat = 2;
+    SQLExecutorRequest sql_executor = 3;
+  }
+}
+
+message ClientMessage {
+  string request_id = 1;
+  string error = 2;
+  oneof payload {
+    HeartBeatResponse heart_beat = 3;
+    SQLExecutorResponse sql_executor = 4;
+  }
+}
+
+message HeartBeatRequest {}
+
+message HeartBeatResponse {
+  bool ok = 1;
+  string status = 2;
+  string timestamp = 3;
+}
+
+message SQLExecutorRequest {
+  // Parameterized SQL statement using '?' positional or ':name' named placeholders.
+  string query = 1;
+  // Optional parameter values of any JSON-compatible type: array, object, number, string, bool, or null.
+  optional google.protobuf.Value values = 2;
+}
+
+message SQLExecutorResponse {
+  // Result rows for SELECT/SHOW/DESCRIBE/WITH queries.
+  repeated google.protobuf.Struct rows = 1;
+  // Number of rows affected by INSERT/UPDATE/DELETE statements.
+  int64 rows_affected = 2;
+  // Auto-increment ID produced by INSERT statements, if any.
+  int64 last_insert_id = 3;
+}
